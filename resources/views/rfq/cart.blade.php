@@ -6,7 +6,7 @@
                     Keranjang RFQ (Permintaan Penawaran)
                 </h1>
                 <p class="text-xs text-slate-500 mt-0.5">
-                    Tinjau kuantitas instrumen survei dan perlengkapan proyek sebelum mengajukan penawaran harga resmi.
+                    Tinjau jumlah alat survei dan perlengkapan proyek sebelum mengajukan penawaran harga resmi.
                 </p>
             </div>
 
@@ -28,6 +28,25 @@
                 </div>
             @endif
 
+            @if (session('warning'))
+                <div class="mb-6 p-4 rounded-xl bg-amber-50 border border-amber-200 text-amber-800 text-sm flex items-center space-x-2">
+                    <svg class="w-5 h-5 text-amber-600 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
+                    </svg>
+                    <span>{{ session('warning') }}</span>
+                </div>
+            @endif
+
+            @if ($errors->any())
+                <div class="mb-6 p-4 rounded-xl bg-red-50 border border-red-200 text-red-700 text-sm">
+                    <ul class="list-disc list-inside space-y-1">
+                        @foreach ($errors->all() as $error)
+                            <li>{{ $error }}</li>
+                        @endforeach
+                    </ul>
+                </div>
+            @endif
+
             @if (empty($cartItems))
                 <div class="bg-white rounded-2xl border border-slate-200 p-12 text-center text-slate-500 shadow-sm max-w-2xl mx-auto">
                     <div class="w-16 h-16 rounded-full bg-slate-100 text-slate-400 flex items-center justify-center mx-auto mb-4">
@@ -37,7 +56,7 @@
                     </div>
                     <h3 class="text-lg font-bold text-navy">Keranjang RFQ Anda Masih Kosong</h3>
                     <p class="text-xs text-slate-500 mt-1 max-w-md mx-auto">
-                        Silakan buka katalog produk untuk memilih alat survei geodesi, alat uji konstruksi, atau perlengkapan K3 yang ingin Anda ajukan penawaran.
+                        Silakan buka katalog produk untuk memilih alat survei, alat uji konstruksi, perlengkapan K3, atau alat bantu lapangan yang ingin Anda ajukan penawaran.
                     </p>
                     <a href="{{ route('katalog.index') }}"
                        class="mt-6 inline-flex items-center px-6 py-3 rounded-lg text-sm font-bold text-white bg-navy hover:bg-navy-700 transition shadow-sm">
@@ -46,7 +65,7 @@
                 </div>
             @else
                 <div class="grid grid-cols-1 lg:grid-cols-12 gap-8">
-                    <!-- Tabel / Kartu Daftar Barang -->
+                    <!-- Daftar Barang -->
                     <div class="lg:col-span-8">
                         <div class="bg-white rounded-2xl border border-slate-200 overflow-hidden shadow-sm">
                             <div class="p-6 border-b border-slate-100 flex items-center justify-between">
@@ -62,7 +81,7 @@
                                         <div class="p-6 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
                                             <div class="flex items-start space-x-4">
                                                 <div class="w-16 h-16 rounded-lg overflow-hidden shrink-0 border border-slate-200">
-                                                    <x-product-placeholder :category="$p->category" class="w-full h-full text-xs" />
+                                                    <x-product-placeholder :category="$p->category" :compact="true" class="w-full h-full" />
                                                 </div>
 
                                                 <div>
@@ -88,20 +107,25 @@
                                                 </div>
                                             </div>
 
-                                            <div class="flex items-center space-x-4 self-end sm:self-center">
+                                            <div class="flex items-center space-x-3 self-end sm:self-center">
                                                 <div class="flex items-center space-x-2">
-                                                    <label class="text-xs text-slate-500">Jumlah:</label>
-                                                    <input type="number" name="quantities[{{ $p->id }}]"
-                                                           value="{{ $item['quantity'] }}" min="1"
+                                                    <label for="qty-{{ $p->id }}" class="text-xs text-slate-500">Jumlah:</label>
+                                                    <input id="qty-{{ $p->id }}"
+                                                           type="number"
+                                                           name="quantities[{{ $p->id }}]"
+                                                           value="{{ old('quantities.' . $p->id, $item['quantity']) }}"
+                                                           min="1"
+                                                           required
                                                            class="w-20 border-slate-300 rounded-lg text-sm text-center font-bold text-navy focus:ring-accent focus:border-accent">
                                                 </div>
 
                                                 <button type="submit" form="delete-item-{{ $p->id }}"
-                                                        class="p-2 text-slate-400 hover:text-red-600 rounded-lg hover:bg-red-50 transition"
+                                                        class="inline-flex items-center px-2.5 py-2 text-xs font-semibold text-red-600 hover:text-red-700 rounded-lg hover:bg-red-50 transition"
                                                         title="Hapus dari keranjang">
-                                                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                                    <svg class="w-4 h-4 me-1" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
                                                     </svg>
+                                                    <span>Hapus</span>
                                                 </button>
                                             </div>
                                         </div>
@@ -109,8 +133,9 @@
                                 </div>
 
                                 <div class="p-4 bg-slate-50 border-t border-slate-100 flex items-center justify-between">
-                                    <button type="submit" class="text-xs font-bold text-navy hover:text-accent transition">
-                                        Perbarui Jumlah Kebutuhan
+                                    <span class="text-[11px] text-slate-500">Jumlah minimal 1 unit per produk.</span>
+                                    <button type="submit" class="px-4 py-2 rounded-lg text-xs font-bold text-white bg-navy hover:bg-navy-700 transition">
+                                        Perbarui Jumlah
                                     </button>
                                 </div>
                             </form>
@@ -146,10 +171,16 @@
                             </div>
 
                             <div class="pt-4 border-t border-slate-100 space-y-3">
-                                <a href="{{ route('rfq.create') }}"
+                                <a href="{{ route('rfq.cart.proceed') }}"
                                    class="w-full inline-flex items-center justify-center px-6 py-3.5 rounded-lg text-sm font-bold text-white bg-accent hover:bg-accent-600 transition shadow-md shadow-accent/20">
                                     Ajukan Penawaran &rarr;
                                 </a>
+
+                                @guest
+                                    <p class="text-[11px] text-slate-500 text-center leading-relaxed">
+                                        Anda belum masuk. Klik <strong>Ajukan Penawaran</strong> untuk masuk atau daftar akun terlebih dahulu — isi keranjang Anda tetap tersimpan.
+                                    </p>
+                                @endguest
 
                                 <a href="{{ route('katalog.index') }}"
                                    class="w-full inline-flex items-center justify-center px-4 py-2.5 rounded-lg text-xs font-bold text-navy bg-slate-100 hover:bg-slate-200 transition">

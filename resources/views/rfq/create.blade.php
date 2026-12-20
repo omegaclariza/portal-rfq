@@ -98,7 +98,7 @@
                                     @php $p = $item['product']; @endphp
                                     <div class="pt-3 first:pt-0 flex items-start space-x-3">
                                         <div class="w-12 h-12 rounded-lg overflow-hidden shrink-0 border border-slate-200">
-                                            <x-product-placeholder :category="$p->category" class="w-full h-full text-[10px]" />
+                                            <x-product-placeholder :category="$p->category" :compact="true" class="w-full h-full" />
                                         </div>
                                         <div class="flex-1 min-w-0">
                                             <h4 class="text-xs font-bold text-navy truncate">{{ $p->name }}</h4>

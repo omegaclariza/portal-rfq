@@ -9,35 +9,47 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Str;
 use Illuminate\View\View;
 
 class RfqController extends Controller
 {
     /**
-     * Tampilkan isi keranjang RFQ saat ini.
+     * Tampilkan isi keranjang RFQ saat ini (bisa diakses tanpa login).
      */
     public function cart(): View
     {
         $cart = session()->get('rfq_cart', []);
         $productIds = array_keys($cart);
 
-        $products = Product::with('category')->whereIn('id', $productIds)->get();
+        $products = empty($productIds)
+            ? collect()
+            : Product::with('category')->whereIn('id', $productIds)->get()->keyBy('id');
 
         $cartItems = [];
-        foreach ($products as $product) {
+        $cleaned = false;
+        foreach ($cart as $productId => $entry) {
+            if (! $products->has($productId)) {
+                unset($cart[$productId]);
+                $cleaned = true;
+                continue;
+            }
+
             $cartItems[] = [
-                'product'  => $product,
-                'quantity' => $cart[$product->id]['quantity'] ?? 1,
-                'note'     => $cart[$product->id]['note'] ?? '',
+                'product'  => $products->get($productId),
+                'quantity' => max(1, (int) ($entry['quantity'] ?? 1)),
+                'note'     => $entry['note'] ?? '',
             ];
+        }
+
+        if ($cleaned) {
+            session()->put('rfq_cart', $cart);
         }
 
         return view('rfq.cart', compact('cartItems'));
     }
 
     /**
-     * Tambahkan produk ke keranjang RFQ.
+     * Tambahkan produk ke keranjang RFQ (disimpan di sesi).
      */
     public function addToCart(Request $request): RedirectResponse
     {
@@ -45,16 +57,26 @@ class RfqController extends Controller
             'product_id' => ['required', 'exists:products,id'],
             'quantity'   => ['required', 'integer', 'min:1'],
             'note'       => ['nullable', 'string', 'max:255'],
+        ], [
+            'product_id.required' => 'Produk wajib dipilih.',
+            'product_id.exists'   => 'Produk tidak ditemukan.',
+            'quantity.required'   => 'Jumlah unit wajib diisi.',
+            'quantity.integer'    => 'Jumlah unit harus berupa angka bulat.',
+            'quantity.min'        => 'Jumlah unit minimal 1.',
         ]);
 
         $productId = (int) $validated['product_id'];
         $product   = Product::findOrFail($productId);
 
+        if ($product->stock_status !== 'tersedia') {
+            return redirect()->back()->with('warning', "Maaf, stok {$product->name} sedang habis dan tidak dapat ditambahkan ke keranjang.");
+        }
+
         $cart = session()->get('rfq_cart', []);
 
         if (isset($cart[$productId])) {
-            $cart[$productId]['quantity'] += (int) $validated['quantity'];
-            if (!empty($validated['note'])) {
+            $cart[$productId]['quantity'] = max(1, (int) $cart[$productId]['quantity']) + (int) $validated['quantity'];
+            if (! empty($validated['note'])) {
                 $cart[$productId]['note'] = $validated['note'];
             }
         } else {
@@ -71,13 +93,17 @@ class RfqController extends Controller
     }
 
     /**
-     * Perbarui jumlah barang dalam keranjang RFQ.
+     * Perbarui jumlah barang dalam keranjang RFQ (minimal 1).
      */
     public function updateCart(Request $request): RedirectResponse
     {
         $validated = $request->validate([
-            'quantities' => ['required', 'array'],
-            'quantities.*' => ['integer', 'min:1'],
+            'quantities'   => ['required', 'array'],
+            'quantities.*' => ['required', 'integer', 'min:1'],
+        ], [
+            'quantities.*.required' => 'Jumlah unit wajib diisi.',
+            'quantities.*.integer'  => 'Jumlah unit harus berupa angka bulat.',
+            'quantities.*.min'      => 'Jumlah unit minimal 1.',
         ]);
 
         $cart = session()->get('rfq_cart', []);
@@ -90,7 +116,7 @@ class RfqController extends Controller
 
         session()->put('rfq_cart', $cart);
 
-        return redirect()->route('rfq.cart')->with('success', 'Keranjang RFQ berhasil diperbarui.');
+        return redirect()->route('rfq.cart')->with('success', 'Jumlah barang di Keranjang RFQ berhasil diperbarui.');
     }
 
     /**
@@ -105,7 +131,33 @@ class RfqController extends Controller
             session()->put('rfq_cart', $cart);
         }
 
-        return redirect()->route('rfq.cart')->with('success', 'Barang berhasil dihapus dari keranjang.');
+        return redirect()->route('rfq.cart')->with('success', 'Produk berhasil dihapus dari Keranjang RFQ.');
+    }
+
+    /**
+     * Arahkan tombol "Ajukan Penawaran" dari keranjang:
+     * - Jika belum login: simpan URL tujuan ke keranjang, lalu arahkan ke login.
+     *   Setelah login atau registrasi, pengguna kembali ke keranjang tanpa kehilangan isi.
+     * - Jika sudah login: lanjut ke formulir pengajuan penawaran.
+     */
+    public function proceedFromCart(): RedirectResponse
+    {
+        $cart = session()->get('rfq_cart', []);
+
+        if (empty($cart)) {
+            return redirect()->route('rfq.cart')->with('warning', 'Keranjang RFQ Anda masih kosong. Silakan pilih produk terlebih dahulu.');
+        }
+
+        if (! Auth::check()) {
+            session()->put('url.intended', route('rfq.cart'));
+
+            return redirect()->route('login')->with(
+                'info',
+                'Silakan masuk atau daftar akun terlebih dahulu untuk mengajukan penawaran. Isi Keranjang RFQ Anda tetap tersimpan.'
+            );
+        }
+
+        return redirect()->route('rfq.create');
     }
 
     /**
@@ -125,7 +177,7 @@ class RfqController extends Controller
         foreach ($products as $product) {
             $cartItems[] = [
                 'product'  => $product,
-                'quantity' => $cart[$product->id]['quantity'] ?? 1,
+                'quantity' => max(1, (int) ($cart[$product->id]['quantity'] ?? 1)),
                 'note'     => $cart[$product->id]['note'] ?? '',
             ];
         }

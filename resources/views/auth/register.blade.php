@@ -1,4 +1,11 @@
 <x-guest-layout>
+    {{-- Pesan info ketika diarahkan dari Keranjang RFQ --}}
+    @if (session('url.intended') === route('rfq.cart'))
+        <div class="mb-4 p-3 rounded-lg bg-navy-50 border border-navy-200 text-navy text-xs leading-relaxed">
+            Setelah pendaftaran selesai, Anda akan otomatis kembali ke Keranjang RFQ tanpa kehilangan isinya.
+        </div>
+    @endif
+
     <form method="POST" action="{{ route('register') }}">
         @csrf
 
@@ -51,7 +58,7 @@
         </div>
 
         <div class="flex items-center justify-end mt-4">
-            <a class="underline text-sm text-gray-600 hover:text-gray-900 rounded-md focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-indigo-500"
+            <a class="underline text-sm text-slate-600 hover:text-navy rounded-md focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-accent"
                href="{{ route('login') }}">
                 Sudah punya akun?
             </a>

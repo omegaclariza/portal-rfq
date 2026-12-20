@@ -20,14 +20,13 @@ class KatalogController extends Controller
     ];
 
     /**
-     * Tampilkan daftar produk katalog.
+     * Tampilkan daftar produk katalog (terbuka tanpa login).
      */
     public function index(Request $request): View
     {
         $categories = Category::whereIn('slug', $this->officialCategorySlugs)
-            ->withCount(['products' => function ($q) {
-                // hitung produk
-            }])
+            ->withCount('products')
+            ->orderBy('name')
             ->get();
 
         $query = Product::with('category')
@@ -37,25 +36,33 @@ class KatalogController extends Controller
             $query->whereHas('category', fn ($q) => $q->where('slug', $request->kategori));
         }
 
+        if ($request->filled('stok') && in_array($request->stok, ['tersedia', 'habis'], true)) {
+            $query->where('stock_status', $request->stok);
+        }
+
         if ($request->filled('cari')) {
-            $cari = $request->cari;
+            $cari = trim($request->cari);
             $query->where(function ($q) use ($cari) {
                 $q->where('name', 'like', '%' . $cari . '%')
-                  ->orWhere('sku', 'like', '%' . $cari . '%');
+                  ->orWhere('sku', 'like', '%' . $cari . '%')
+                  ->orWhere('description', 'like', '%' . $cari . '%');
             });
         }
 
-        $products = $query->paginate(12)->withQueryString();
+        $products = $query->orderBy('id')->paginate(12)->withQueryString();
 
         return view('katalog.index', compact('products', 'categories'));
     }
 
     /**
-     * Tampilkan detail produk.
+     * Tampilkan detail produk (terbuka tanpa login).
      */
     public function show(string $sku): View
     {
-        $product = Product::with('category')->where('sku', $sku)->firstOrFail();
+        $product = Product::with('category')
+            ->whereHas('category', fn ($q) => $q->whereIn('slug', $this->officialCategorySlugs))
+            ->where('sku', $sku)
+            ->firstOrFail();
 
         $relatedProducts = Product::with('category')
             ->where('category_id', $product->category_id)

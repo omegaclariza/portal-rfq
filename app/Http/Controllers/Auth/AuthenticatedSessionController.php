@@ -31,11 +31,11 @@ class AuthenticatedSessionController extends Controller
         $user = Auth::user();
 
         if ($user->role === 'admin' || $user->isAdmin()) {
-            return redirect()->route('admin.dashboard');
+            return redirect()->intended(route('admin.dashboard'));
         }
 
-        // Default: klien diarahkan ke katalog
-        return redirect()->route('katalog.index');
+        // Default: klien diarahkan ke katalog (atau kembali ke url.intended seperti keranjang)
+        return redirect()->intended(route('katalog.index'));
     }
 
     /**

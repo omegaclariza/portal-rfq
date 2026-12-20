@@ -16,6 +16,23 @@
     <!-- Navbar Tetap di Atas -->
     @include('layouts.navigation')
 
+    @if (session('success'))
+        <div class="bg-emerald-50 border-b border-emerald-200 text-emerald-800 text-sm">
+            <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3 flex items-center justify-between gap-4">
+                <span>{{ session('success') }}</span>
+                <a href="{{ route('rfq.cart') }}" class="font-bold underline hover:text-emerald-900 text-xs shrink-0">Lihat Keranjang RFQ &rarr;</a>
+            </div>
+        </div>
+    @endif
+
+    @if (session('warning'))
+        <div class="bg-amber-50 border-b border-amber-200 text-amber-800 text-sm">
+            <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3">
+                {{ session('warning') }}
+            </div>
+        </div>
+    @endif
+
     <!-- Hero Section dengan Latar Biru Tua & Pola Garis Topografi -->
     <header class="relative bg-navy text-white overflow-hidden">
         <!-- SVG Pola Garis Topografi / Kontur Elevasi -->
@@ -222,23 +239,16 @@
                                 Detail Teknis
                             </a>
 
-                            @auth
-                                <form method="POST" action="{{ route('rfq.cart.add') }}" class="inline">
-                                    @csrf
-                                    <input type="hidden" name="product_id" value="{{ $prod->id }}">
-                                    <input type="hidden" name="quantity" value="1">
-                                    <button type="submit"
-                                            class="inline-flex items-center px-3 py-1.5 rounded-md text-xs font-bold text-white bg-navy hover:bg-navy-700 transition"
-                                            {{ $prod->stock_status === 'habis' ? 'disabled' : '' }}>
-                                        + Keranjang RFQ
-                                    </button>
-                                </form>
-                            @else
-                                <a href="{{ route('login') }}"
-                                   class="inline-flex items-center px-3 py-1.5 rounded-md text-xs font-bold text-white bg-navy hover:bg-navy-700 transition">
-                                    Minta Penawaran
-                                </a>
-                            @endauth
+                            <form method="POST" action="{{ route('rfq.cart.add') }}" class="inline">
+                                @csrf
+                                <input type="hidden" name="product_id" value="{{ $prod->id }}">
+                                <input type="hidden" name="quantity" value="1">
+                                <button type="submit"
+                                        class="inline-flex items-center px-3 py-1.5 rounded-md text-xs font-bold text-white {{ $prod->stock_status === 'tersedia' ? 'bg-navy hover:bg-navy-700' : 'bg-slate-300 cursor-not-allowed' }} transition"
+                                        {{ $prod->stock_status === 'habis' ? 'disabled' : '' }}>
+                                    {{ $prod->stock_status === 'tersedia' ? 'Tambah ke Keranjang RFQ' : 'Stok Habis' }}
+                                </button>
+                            </form>
                         </div>
                     </div>
                 @endforeach

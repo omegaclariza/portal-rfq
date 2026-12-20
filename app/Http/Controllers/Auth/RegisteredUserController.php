@@ -49,7 +49,7 @@ class RegisteredUserController extends Controller
 
         Auth::login($user);
 
-        // Klien diarahkan ke katalog
-        return redirect()->route('katalog.index');
+        // Klien diarahkan ke katalog (atau kembali ke url.intended seperti keranjang)
+        return redirect()->intended(route('katalog.index'));
     }
 }

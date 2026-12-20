@@ -47,11 +47,11 @@
             @endif
 
             <div class="bg-white rounded-2xl border border-slate-200 p-6 mb-8 shadow-sm">
-                {{-- Form Filter Kategori & Pencarian --}}
-                <form method="GET" action="{{ route('katalog.index') }}" class="grid grid-cols-1 md:grid-cols-12 gap-3 items-center">
-                    <div class="md:col-span-4">
-                        <label class="block text-xs font-bold text-navy uppercase mb-1">Filter Kategori</label>
-                        <select name="kategori" onchange="this.form.submit()" class="w-full border-slate-300 rounded-lg text-sm focus:ring-accent focus:border-accent">
+                {{-- Form Filter Kategori, Status Stok & Pencarian --}}
+                <form method="GET" action="{{ route('katalog.index') }}" class="grid grid-cols-1 md:grid-cols-12 gap-3 items-end">
+                    <div class="md:col-span-3">
+                        <label for="filter-kategori" class="block text-xs font-bold text-navy uppercase mb-1">Filter Kategori</label>
+                        <select id="filter-kategori" name="kategori" onchange="this.form.submit()" class="w-full border-slate-300 rounded-lg text-sm focus:ring-accent focus:border-accent">
                             <option value="">Semua Kategori ({{ $categories->sum('products_count') }})</option>
                             @foreach ($categories as $cat)
                                 <option value="{{ $cat->slug }}" {{ request('kategori') === $cat->slug ? 'selected' : '' }}>
@@ -61,13 +61,22 @@
                         </select>
                     </div>
 
-                    <div class="md:col-span-6">
-                        <label class="block text-xs font-bold text-navy uppercase mb-1">Pencarian Produk / SKU</label>
+                    <div class="md:col-span-2">
+                        <label for="filter-stok" class="block text-xs font-bold text-navy uppercase mb-1">Status Stok</label>
+                        <select id="filter-stok" name="stok" onchange="this.form.submit()" class="w-full border-slate-300 rounded-lg text-sm focus:ring-accent focus:border-accent">
+                            <option value="">Semua Status</option>
+                            <option value="tersedia" {{ request('stok') === 'tersedia' ? 'selected' : '' }}>Tersedia</option>
+                            <option value="habis" {{ request('stok') === 'habis' ? 'selected' : '' }}>Habis</option>
+                        </select>
+                    </div>
+
+                    <div class="md:col-span-5">
+                        <label for="filter-cari" class="block text-xs font-bold text-navy uppercase mb-1">Pencarian Produk / SKU</label>
                         <div class="relative">
-                            <input type="text" name="cari" value="{{ request('cari') }}"
-                                   placeholder="Ketik nama alat atau kode SKU..."
+                            <input id="filter-cari" type="text" name="cari" value="{{ request('cari') }}"
+                                   placeholder="Ketik nama alat, spesifikasi, atau kode SKU..."
                                    class="w-full border-slate-300 rounded-lg text-sm pe-10 focus:ring-accent focus:border-accent">
-                            <button type="submit" class="absolute inset-y-0 right-0 px-3 flex items-center text-slate-400 hover:text-navy">
+                            <button type="submit" class="absolute inset-y-0 right-0 px-3 flex items-center text-slate-400 hover:text-navy" aria-label="Cari produk">
                                 <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
                                 </svg>
@@ -75,11 +84,11 @@
                         </div>
                     </div>
 
-                    <div class="md:col-span-2 flex items-end gap-2 pt-5">
+                    <div class="md:col-span-2 flex items-end gap-2">
                         <button type="submit" class="w-full py-2.5 px-4 bg-navy hover:bg-navy-700 text-white rounded-lg text-sm font-bold transition">
                             Cari
                         </button>
-                        @if (request()->hasAny(['kategori', 'cari']))
+                        @if (request()->hasAny(['kategori', 'stok', 'cari']) && (request()->filled('kategori') || request()->filled('stok') || request()->filled('cari')))
                             <a href="{{ route('katalog.index') }}" class="py-2.5 px-3 border border-slate-300 text-slate-600 hover:bg-slate-100 rounded-lg text-sm flex items-center justify-center transition" title="Reset filter">
                                 Reset
                             </a>

@@ -23,15 +23,31 @@ Route::get('/', function () {
 
     $categories = Category::whereIn('slug', $officialSlugs)
         ->withCount('products')
+        ->orderBy('name')
         ->get();
 
     $products = Product::with('category')
         ->whereHas('category', fn ($q) => $q->whereIn('slug', $officialSlugs))
+        ->orderBy('id')
         ->take(8)
         ->get();
 
     return view('welcome', compact('categories', 'products'));
 })->name('home');
+
+/*
+|--------------------------------------------------------------------------
+| Katalog Produk & Keranjang RFQ (Terbuka Tanpa Login, Disimpan di Sesi)
+|--------------------------------------------------------------------------
+*/
+Route::get('/katalog', [KatalogController::class, 'index'])->name('katalog.index');
+Route::get('/katalog/{sku}', [KatalogController::class, 'show'])->name('katalog.show');
+
+Route::get('/keranjang', [RfqController::class, 'cart'])->name('rfq.cart');
+Route::post('/keranjang/tambah', [RfqController::class, 'addToCart'])->name('rfq.cart.add');
+Route::post('/keranjang/update', [RfqController::class, 'updateCart'])->name('rfq.cart.update');
+Route::delete('/keranjang/hapus/{productId}', [RfqController::class, 'removeFromCart'])->name('rfq.cart.remove');
+Route::get('/keranjang/ajukan', [RfqController::class, 'proceedFromCart'])->name('rfq.cart.proceed');
 
 /*
 |--------------------------------------------------------------------------
@@ -47,20 +63,10 @@ Route::get('/dashboard', function () {
 
 /*
 |--------------------------------------------------------------------------
-| Rute Terautentikasi (Klien & Admin)
+| Rute Terautentikasi — Pengajuan & Riwayat Penawaran (Klien & Admin)
 |--------------------------------------------------------------------------
 */
 Route::middleware(['auth', 'role:klien,admin'])->group(function () {
-    // Katalog & Detail Produk
-    Route::get('/katalog', [KatalogController::class, 'index'])->name('katalog.index');
-    Route::get('/katalog/{sku}', [KatalogController::class, 'show'])->name('katalog.show');
-
-    // Keranjang RFQ & Alur Pengajuan Penawaran
-    Route::get('/keranjang', [RfqController::class, 'cart'])->name('rfq.cart');
-    Route::post('/keranjang/tambah', [RfqController::class, 'addToCart'])->name('rfq.cart.add');
-    Route::post('/keranjang/update', [RfqController::class, 'updateCart'])->name('rfq.cart.update');
-    Route::delete('/keranjang/hapus/{productId}', [RfqController::class, 'removeFromCart'])->name('rfq.cart.remove');
-
     Route::get('/penawaran/buat', [RfqController::class, 'create'])->name('rfq.create');
     Route::post('/penawaran', [RfqController::class, 'store'])->name('rfq.store');
     Route::get('/penawaran/riwayat', [RfqController::class, 'history'])->name('rfq.history');
